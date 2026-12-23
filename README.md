@@ -1,0 +1,63 @@
+# HelpDesk API
+
+API REST para gerenciamento de chamados de suporte técnico (ASP.NET Core Web API).
+
+## Status do projeto
+
+- [x] Fase 1 — Estrutura inicial (solução, projeto, pastas, modelos e relacionamentos)
+- [ ] Fase 2 — Banco de dados (PostgreSQL + EF Core)
+- [ ] Fase 3 — CRUD de chamados
+- [ ] Fase 4 — Usuários e autenticação (JWT)
+- [ ] Fase 5 — Comentários e regras de negócio
+- [ ] Fase 6 — Finalização (erros, testes, Swagger, documentação)
+
+## Estrutura
+
+```text
+HelpDesk/
+  src/
+    HelpDesk.Api/
+      Controllers/
+      Services/
+      DTOs/
+      Models/
+        Enums/
+      Data/
+      Interfaces/
+```
+
+## Modelos (Fase 1)
+
+- **User**: `Id`, `Name`, `Email`, `PasswordHash`, `Role` (`User`/`Admin`)
+- **Ticket**: `Id`, `Title`, `Description`, `Priority` (`Low`/`Medium`/`High`), `Status` (`Open`/`InProgress`/`Resolved`/`Closed`), `CreatedAt`, `UserId`
+- **Comment**: `Id`, `Content`, `CreatedAt`, `TicketId`, `UserId`
+
+Relacionamentos: um usuário possui vários chamados e comentários; um chamado pertence a um usuário e possui vários comentários; um comentário pertence a um usuário e a um chamado.
+
+## Deploy (outras plataformas)
+
+> A Vercel não executa APIs ASP.NET Core. Use uma plataforma com suporte a Docker/.NET.
+
+### Render (recomendado)
+1. Acesse https://render.com e conecte sua conta do GitHub.
+2. **New +** → **Blueprint** e selecione o repositório `Luc4sBrs/helpdesk-api` (usa o `render.yaml`).
+3. Ou **New +** → **Web Service** → selecione o repo → Runtime: **Docker** → Create.
+
+### Railway
+1. Acesse https://railway.app → **New Project** → **Deploy from GitHub repo**.
+2. Selecione `Luc4sBrs/helpdesk-api` (o `Dockerfile` será detectado automaticamente).
+
+### Fly.io
+```bash
+fly launch --name helpdesk-api --no-deploy
+fly deploy
+```
+
+## Execução local (com .NET 8 SDK)
+
+```bash
+dotnet restore
+dotnet run --project src/HelpDesk.Api/HelpDesk.Api.csproj
+```
+
+Swagger: `http://localhost:5080/swagger`

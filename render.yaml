@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: helpdesk-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /swagger/index.html
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
