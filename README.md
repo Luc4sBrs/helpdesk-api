@@ -5,7 +5,7 @@ API REST para gerenciamento de chamados de suporte técnico (ASP.NET Core Web AP
 ## Status do projeto
 
 - [x] Fase 1 — Estrutura inicial (solução, projeto, pastas, modelos e relacionamentos)
-- [ ] Fase 2 — Banco de dados (PostgreSQL + EF Core)
+- [x] Fase 2 — Banco de dados (PostgreSQL + EF Core, DbContext e migration inicial)
 - [ ] Fase 3 — CRUD de chamados
 - [ ] Fase 4 — Usuários e autenticação (JWT)
 - [ ] Fase 5 — Comentários e regras de negócio
@@ -51,6 +51,26 @@ Relacionamentos: um usuário possui vários chamados e comentários; um chamado 
 ```bash
 fly launch --name helpdesk-api --no-deploy
 fly deploy
+```
+
+## Banco de dados (Fase 2)
+
+Configurado com **Entity Framework Core** e **PostgreSQL** (`Npgsql.EntityFrameworkCore.PostgreSQL`).
+
+- `Data/HelpDeskDbContext.cs` + `Data/Configurations/*`: mapeamento, chaves, índices e relacionamentos
+  - `Users.Email` único
+  - `User -> Tickets` (1:N, cascade)
+  - `Ticket -> Comments` (1:N, cascade)
+  - `User -> Comments` (1:N, restrict)
+  - Enums persistidos como texto (`User`, `Admin`; `Low`, `Medium`, `High`; `Open`, `InProgress`, `Resolved`, `Closed`)
+- Connection string em `appsettings.json` (`ConnectionStrings:DefaultConnection`), sobrescrevível via variável de ambiente `ConnectionStrings__DefaultConnection`
+- Migration inicial: `Data/Migrations/20261229152806_InitialCreate.cs`
+
+Para criar o banco e aplicar as migrations:
+
+```bash
+dotnet tool restore
+dotnet ef database update --project src/HelpDesk.Api/HelpDesk.Api.csproj --startup-project src/HelpDesk.Api/HelpDesk.Api.csproj
 ```
 
 ## Execução local (com .NET 8 SDK)
