@@ -6,7 +6,7 @@ API REST para gerenciamento de chamados de suporte técnico (ASP.NET Core Web AP
 
 - [x] Fase 1 — Estrutura inicial (solução, projeto, pastas, modelos e relacionamentos)
 - [x] Fase 2 — Banco de dados (PostgreSQL + EF Core, DbContext e migration inicial)
-- [ ] Fase 3 — CRUD de chamados
+- [x] Fase 3 — CRUD de chamados
 - [ ] Fase 4 — Usuários e autenticação (JWT)
 - [ ] Fase 5 — Comentários e regras de negócio
 - [ ] Fase 6 — Finalização (erros, testes, Swagger, documentação)
@@ -72,6 +72,21 @@ Para criar o banco e aplicar as migrations:
 dotnet tool restore
 dotnet ef database update --project src/HelpDesk.Api/HelpDesk.Api.csproj --startup-project src/HelpDesk.Api/HelpDesk.Api.csproj
 ```
+
+## Endpoints de chamados (Fase 3)
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/api/tickets` | Lista com filtros `priority`, `status`, `userId`, `fromDate`, `toDate`, `highPriorityOnly` |
+| GET | `/api/tickets/open-count` | Quantidade de chamados com status `Open` |
+| GET | `/api/tickets/{id}` | Consulta por ID |
+| POST | `/api/tickets` | Cria chamado (título, descrição e prioridade obrigatórios) |
+| PUT | `/api/tickets/{id}` | Atualiza título, descrição e prioridade |
+| PATCH | `/api/tickets/{id}/status` | Altera status |
+| PATCH | `/api/tickets/{id}/archive` | Arquiva (`Closed`) |
+| DELETE | `/api/tickets/{id}` | Exclui (somente Admin) |
+
+Até a Fase 4 (JWT), o contexto do usuário é lido dos headers `X-User-Id` (Guid) e `X-User-Role` (`User` ou `Admin`). Usuários comuns só acessam/alteram seus próprios chamados; administrators veem todos, filtram por usuário/período e podem excluir. Chamados de prioridade `High` aparecem primeiro na listagem e são marcados com `isHighPriority: true`.
 
 ## Execução local (com .NET 8 SDK)
 
