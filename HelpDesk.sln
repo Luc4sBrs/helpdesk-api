@@ -1,8 +1,12 @@
-Microsoft Visual Studio Solution File, Format Version 12.00
+﻿Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HelpDesk.Api", "src\HelpDesk.Api\HelpDesk.Api.csproj", "{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C5D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{118F7508-5FA7-410E-B3CF-CCD232FFD877}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HelpDesk.Api.Tests", "tests\HelpDesk.Api.Tests\HelpDesk.Api.Tests.csproj", "{88FB42A2-9E93-460C-BA6F-057A03D7DA76}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -14,5 +18,12 @@ Global
 		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C5D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C5D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{88FB42A2-9E93-460C-BA6F-057A03D7DA76}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{88FB42A2-9E93-460C-BA6F-057A03D7DA76}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{88FB42A2-9E93-460C-BA6F-057A03D7DA76}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{88FB42A2-9E93-460C-BA6F-057A03D7DA76}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{88FB42A2-9E93-460C-BA6F-057A03D7DA76} = {118F7508-5FA7-410E-B3CF-CCD232FFD877}
 	EndGlobalSection
 EndGlobal

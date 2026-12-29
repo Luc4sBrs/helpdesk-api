@@ -1,9 +1,23 @@
+databases:
+  - name: helpdesk-db
+    databaseName: helpdesk
+    user: helpdesk
+    plan: free
+
 services:
   - type: web
     name: helpdesk-api
     runtime: docker
     plan: free
-    healthCheckPath: /swagger/index.html
+    healthCheckPath: /
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      - key: ApplyMigrationsOnStartup
+        value: true
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: helpdesk-db
+          property: connectionString
+      - key: Jwt__Key
+        generateValue: true

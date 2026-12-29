@@ -9,7 +9,7 @@ API REST para gerenciamento de chamados de suporte técnico (ASP.NET Core Web AP
 - [x] Fase 3 — CRUD de chamados
 - [x] Fase 4 — Usuários e autenticação (JWT)
 - [x] Fase 5 — Comentários e regras de negócio
-- [ ] Fase 6 — Finalização (erros, testes, Swagger, documentação)
+- [x] Fase 6 — Finalização (erros RFC 7807, testes automatizados, Swagger, Docker e documentação)
 
 ## Estrutura
 
@@ -24,6 +24,10 @@ HelpDesk/
         Enums/
       Data/
       Interfaces/
+      Middleware/
+      Settings/
+  tests/
+    HelpDesk.Api.Tests/
 ```
 
 ## Modelos (Fase 1)
@@ -40,8 +44,11 @@ Relacionamentos: um usuário possui vários chamados e comentários; um chamado 
 
 ### Render (recomendado)
 1. Acesse https://render.com e conecte sua conta do GitHub.
-2. **New +** → **Blueprint** e selecione o repositório `Luc4sBrs/helpdesk-api` (usa o `render.yaml`).
-3. Ou **New +** → **Web Service** → selecione o repo → Runtime: **Docker** → Create.
+2. **New +** → **Blueprint** e selecione o repositório `Luc4sBrs/helpdesk-api` (usa o `render.yaml`, que cria o banco PostgreSQL, configura `ConnectionStrings__DefaultConnection`, gera `Jwt__Key` e aplica as migrations no startup).
+3. Deploy em um clique: https://render.com/deploy?repo=https://github.com/Luc4sBrs/helpdesk-api
+4. Ou **New +** → **Web Service** → selecione o repo → Runtime: **Docker** → Create (nesse caso configure manualmente as variáveis de ambiente acima).
+
+Em produção, **sempre sobrescreva `Jwt__Key`** (mínimo 32 bytes) e a connection string via variáveis de ambiente; o valor em `appsettings.json` é apenas para desenvolvimento.
 
 ### Railway
 1. Acesse https://railway.app → **New Project** → **Deploy from GitHub repo**.
@@ -112,11 +119,54 @@ Regras aplicadas no `CommentService`: conteúdo obrigatório, chamado existente,
 
 Usuários comuns só acessam/alteram seus próprios chamados; administradores veem todos, filtram por usuário/período e podem excluir. Chamados de prioridade `High` aparecem primeiro na listagem e são marcados com `isHighPriority: true`.
 
-## Execução local (com .NET 8 SDK)
+## Tratamento global de erros e documentação (Fase 6)
+
+Todas as respostas de erro usam **RFC 7807 `ProblemDetails`** com `Content-Type: application/problem+json`:
+
+```json
+{
+  "type": "https://httpstatuses.io/404",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Chamado ... não encontrado.",
+  "instance": "/api/tickets/...",
+  "traceId": "..."
+}
+```
+
+- `Middleware/ExceptionHandlingMiddleware.cs`: mapeia exceções de domínio (`UnauthorizedException` → 401, `ForbiddenException` → 403, `NotFoundException` → 404, `ConflictException` → 409, `ValidationException` → 400) e erros inesperados → 500 (logados com detalhes, sem vazar stack trace ao cliente).
+- Eventos JWT (`OnChallenge`/`OnForbidden`) e validação de modelo (`[ApiController]`) também retornam `ProblemDetails`.
+- Swagger com comentários XML de todos os endpoints e esquema de segurança Bearer: `http://localhost:5080/swagger` (também habilitado em produção).
+- `ApplyMigrationsOnStartup=true` aplica as migrations automaticamente ao subir a aplicação (ativado no `docker-compose.yml` e no `render.yaml`).
+
+### Testes automatizados
+
+```bash
+dotnet test HelpDesk.sln
+```
+
+Suite xUnit com **31 testes** (unitários de serviços/hashing/JWT e integração HTTP via `WebApplicationFactory` com EF Core InMemory), cobrindo regras de negócio, permissões, validações, formato `ProblemDetails` e o fluxo completo de chamado + comentário + encerramento.
+
+### Execução local (com .NET 8 SDK e PostgreSQL)
 
 ```bash
 dotnet restore
+dotnet ef database update --project src/HelpDesk.Api/HelpDesk.Api.csproj --startup-project src/HelpDesk.Api/HelpDesk.Api.csproj
 dotnet run --project src/HelpDesk.Api/HelpDesk.Api.csproj
 ```
 
-Swagger: `http://localhost:5080/swagger`
+Ou suba API + PostgreSQL juntos com Docker:
+
+```bash
+docker compose up --build
+```
+
+API em `http://localhost:8080`, Swagger em `http://localhost:8080/swagger`.
+
+### Primeiro usuário Admin
+
+Não existe Admin pré-cadastrado. Cadastre-se normalmente via `POST /api/auth/register`, promova a conta no banco e faça login novamente para obter um token com perfil `Admin`:
+
+```sql
+UPDATE "Users" SET "Role" = 'Admin' WHERE "Email" = 'seu@email.com';
+```

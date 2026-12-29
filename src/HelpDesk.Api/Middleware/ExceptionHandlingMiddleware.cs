@@ -1,4 +1,7 @@
+using System.Net;
 using HelpDesk.Api.Exceptions;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace HelpDesk.Api.Middleware;
 
@@ -10,23 +13,46 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         {
             await next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // Cliente cancelou a requisição; não é erro do servidor.
+        }
         catch (Exception ex)
         {
-            var (statusCode, message) = ex switch
+            var statusCode = ex switch
             {
-                UnauthorizedException => (StatusCodes.Status401Unauthorized, ex.Message),
-                ForbiddenException => (StatusCodes.Status403Forbidden, ex.Message),
-                NotFoundException => (StatusCodes.Status404NotFound, ex.Message),
-                ConflictException => (StatusCodes.Status409Conflict, ex.Message),
-                ValidationException => (StatusCodes.Status400BadRequest, ex.Message),
-                _ => (StatusCodes.Status500InternalServerError, "Ocorreu um erro inesperado no servidor.")
+                UnauthorizedException => StatusCodes.Status401Unauthorized,
+                ForbiddenException => StatusCodes.Status403Forbidden,
+                NotFoundException => StatusCodes.Status404NotFound,
+                ConflictException => StatusCodes.Status409Conflict,
+                ValidationException or BadHttpRequestException => StatusCodes.Status400BadRequest,
+                _ => StatusCodes.Status500InternalServerError
             };
 
-            if (statusCode == StatusCodes.Status500InternalServerError)
-                logger.LogError(ex, "Erro não tratado na requisição {Method} {Path}", context.Request.Method, context.Request.Path);
+            var message = statusCode == StatusCodes.Status500InternalServerError
+                ? "Ocorreu um erro inesperado no servidor."
+                : ex.Message;
 
+            if (statusCode >= 500)
+                logger.LogError(ex, "Erro não tratado na requisição {Method} {Path} (TraceId: {TraceId})",
+                    context.Request.Method, context.Request.Path, context.TraceIdentifier);
+            else
+                logger.LogWarning("Erro de negócio ({StatusCode}) na requisição {Method} {Path}: {Message}",
+                    statusCode, context.Request.Method, context.Request.Path, ex.Message);
+
+            var problem = new ProblemDetails
+            {
+                Type = $"https://httpstatuses.io/{statusCode}",
+                Title = ReasonPhrases.GetReasonPhrase(statusCode),
+                Status = statusCode,
+                Detail = message,
+                Instance = context.Request.Path
+            };
+            problem.Extensions["traceId"] = context.TraceIdentifier;
+
+            context.Response.Clear();
             context.Response.StatusCode = statusCode;
-            await context.Response.WriteAsJsonAsync(new { error = message });
+            await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
         }
     }
 }
