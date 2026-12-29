@@ -9,13 +9,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HelpDesk.Api.Services;
 
-public class TicketService(HelpDeskDbContext context) : ITicketService
+public class TicketService(
+    HelpDeskDbContext context,
+    IUserStatusGuard userStatusGuard) : ITicketService
 {
     public async Task<IReadOnlyList<TicketResponse>> GetAllAsync(
         TicketFilterQuery filter,
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
+
         var query = ScopedTickets(user);
 
         if (filter.Priority.HasValue)
@@ -48,6 +52,8 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
+
         var ticket = await ProjectToResponse(ScopedTickets(user))
             .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
@@ -68,6 +74,7 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
         ValidateTicketFields(request.Title, request.Description, request.Priority);
 
         var ownerId = user.IsAdmin && request.UserId.HasValue
@@ -99,6 +106,7 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
         ValidateTicketFields(request.Title, request.Description, request.Priority);
 
         var ticket = await FindTrackedAsync(id, user, cancellationToken);
@@ -118,6 +126,8 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
+
         if (!Enum.IsDefined(request.Status))
             throw new ValidationException("Status inválido. Valores: Open, InProgress, Resolved, Closed.");
 
@@ -134,6 +144,8 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
+
         var ticket = await FindTrackedAsync(id, user, cancellationToken);
         ticket.Status = TicketStatus.Closed;
 
@@ -147,6 +159,8 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
+
         if (!user.IsAdmin)
             throw new ForbiddenException("Somente administradores podem excluir chamados.");
 
@@ -161,6 +175,8 @@ public class TicketService(HelpDeskDbContext context) : ITicketService
         UserContext user,
         CancellationToken cancellationToken = default)
     {
+        await userStatusGuard.EnsureActiveAsync(user.UserId, cancellationToken);
+
         return await ScopedTickets(user)
             .CountAsync(t => t.Status == TicketStatus.Open, cancellationToken);
     }

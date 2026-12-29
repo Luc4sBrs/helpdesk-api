@@ -41,6 +41,8 @@ builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<ICommentService, CommentService>();
+builder.Services.AddScoped<IUserStatusGuard, UserStatusGuard>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

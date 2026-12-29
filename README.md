@@ -8,7 +8,7 @@ API REST para gerenciamento de chamados de suporte técnico (ASP.NET Core Web AP
 - [x] Fase 2 — Banco de dados (PostgreSQL + EF Core, DbContext e migration inicial)
 - [x] Fase 3 — CRUD de chamados
 - [x] Fase 4 — Usuários e autenticação (JWT)
-- [ ] Fase 5 — Comentários e regras de negócio
+- [x] Fase 5 — Comentários e regras de negócio
 - [ ] Fase 6 — Finalização (erros, testes, Swagger, documentação)
 
 ## Estrutura
@@ -87,6 +87,15 @@ dotnet ef database update --project src/HelpDesk.Api/HelpDesk.Api.csproj --start
 Senhas são protegidas com PBKDF2/SHA256 (salt aleatório, 100.000 iterações). O JWT usa HMAC-SHA256 com `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` e `Jwt:ExpirationMinutes` configurados em `appsettings.json` — **substitua `Jwt:Key` em produção** (mínimo 32 bytes) pela variável de ambiente `Jwt__Key`. No Swagger, use o botão **Authorize** e informe `Bearer <token>`.
 
 Todos os endpoints `/api/tickets` e `/api/users` exigem `Authorization: Bearer <token>` (o contexto de header da Fase 3 foi removido).
+
+## Comentários (Fase 5)
+
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| GET | `/api/tickets/{ticketId}/comments` | Admin ou dono do chamado | Lista comentários ordenados por data |
+| POST | `/api/tickets/{ticketId}/comments` | Admin ou dono do chamado | Adiciona comentário (`author` = usuário do JWT) |
+
+Regras aplicadas no `CommentService`: conteúdo obrigatório, chamado existente, permissão de acesso, bloqueio de comentários em chamados com status `Closed` (`409 Conflict`) e verificação de usuário ativo via `IUserStatusGuard` (também aplicada aos chamados).
 
 ## Endpoints de chamados (Fase 3)
 
