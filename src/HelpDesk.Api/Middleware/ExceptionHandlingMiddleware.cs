@@ -17,6 +17,7 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
                 UnauthorizedException => (StatusCodes.Status401Unauthorized, ex.Message),
                 ForbiddenException => (StatusCodes.Status403Forbidden, ex.Message),
                 NotFoundException => (StatusCodes.Status404NotFound, ex.Message),
+                ConflictException => (StatusCodes.Status409Conflict, ex.Message),
                 ValidationException => (StatusCodes.Status400BadRequest, ex.Message),
                 _ => (StatusCodes.Status500InternalServerError, "Ocorreu um erro inesperado no servidor.")
             };

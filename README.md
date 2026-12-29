@@ -7,7 +7,7 @@ API REST para gerenciamento de chamados de suporte técnico (ASP.NET Core Web AP
 - [x] Fase 1 — Estrutura inicial (solução, projeto, pastas, modelos e relacionamentos)
 - [x] Fase 2 — Banco de dados (PostgreSQL + EF Core, DbContext e migration inicial)
 - [x] Fase 3 — CRUD de chamados
-- [ ] Fase 4 — Usuários e autenticação (JWT)
+- [x] Fase 4 — Usuários e autenticação (JWT)
 - [ ] Fase 5 — Comentários e regras de negócio
 - [ ] Fase 6 — Finalização (erros, testes, Swagger, documentação)
 
@@ -64,7 +64,7 @@ Configurado com **Entity Framework Core** e **PostgreSQL** (`Npgsql.EntityFramew
   - `User -> Comments` (1:N, restrict)
   - Enums persistidos como texto (`User`, `Admin`; `Low`, `Medium`, `High`; `Open`, `InProgress`, `Resolved`, `Closed`)
 - Connection string em `appsettings.json` (`ConnectionStrings:DefaultConnection`), sobrescrevível via variável de ambiente `ConnectionStrings__DefaultConnection`
-- Migration inicial: `Data/Migrations/20261229152806_InitialCreate.cs`
+- Migrations: `20261229152806_InitialCreate.cs` e `20261229153613_AddUserIsActive.cs` (campo `IsActive` para desativação de usuários)
 
 Para criar o banco e aplicar as migrations:
 
@@ -72,6 +72,21 @@ Para criar o banco e aplicar as migrations:
 dotnet tool restore
 dotnet ef database update --project src/HelpDesk.Api/HelpDesk.Api.csproj --startup-project src/HelpDesk.Api/HelpDesk.Api.csproj
 ```
+
+## Autenticação e usuários (Fase 4)
+
+| Método | Rota | Acesso | Descrição |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Público | Cadastra usuário (`User` por padrão; `Admin` só via Admin autenticado) |
+| POST | `/api/auth/login` | Público | Retorna `accessToken` JWT, expiração e dados do usuário |
+| GET | `/api/users` | Admin | Lista todos os usuários |
+| GET | `/api/users/{id}` | Admin ou próprio usuário | Consulta por ID |
+| PUT | `/api/users/{id}` | Admin ou próprio usuário | Atualiza nome, e-mail, senha (opcional) e perfil (somente Admin) |
+| PATCH | `/api/users/{id}/deactivate` | Admin | Desativa usuário (não permite desativar a própria conta) |
+
+Senhas são protegidas com PBKDF2/SHA256 (salt aleatório, 100.000 iterações). O JWT usa HMAC-SHA256 com `Jwt:Issuer`, `Jwt:Audience`, `Jwt:Key` e `Jwt:ExpirationMinutes` configurados em `appsettings.json` — **substitua `Jwt:Key` em produção** (mínimo 32 bytes) pela variável de ambiente `Jwt__Key`. No Swagger, use o botão **Authorize** e informe `Bearer <token>`.
+
+Todos os endpoints `/api/tickets` e `/api/users` exigem `Authorization: Bearer <token>` (o contexto de header da Fase 3 foi removido).
 
 ## Endpoints de chamados (Fase 3)
 
@@ -86,7 +101,7 @@ dotnet ef database update --project src/HelpDesk.Api/HelpDesk.Api.csproj --start
 | PATCH | `/api/tickets/{id}/archive` | Arquiva (`Closed`) |
 | DELETE | `/api/tickets/{id}` | Exclui (somente Admin) |
 
-Até a Fase 4 (JWT), o contexto do usuário é lido dos headers `X-User-Id` (Guid) e `X-User-Role` (`User` ou `Admin`). Usuários comuns só acessam/alteram seus próprios chamados; administrators veem todos, filtram por usuário/período e podem excluir. Chamados de prioridade `High` aparecem primeiro na listagem e são marcados com `isHighPriority: true`.
+Usuários comuns só acessam/alteram seus próprios chamados; administradores veem todos, filtram por usuário/período e podem excluir. Chamados de prioridade `High` aparecem primeiro na listagem e são marcados com `isHighPriority: true`.
 
 ## Execução local (com .NET 8 SDK)
 

@@ -2,12 +2,14 @@ using HelpDesk.Api.DTOs.Common;
 using HelpDesk.Api.DTOs.Tickets;
 using HelpDesk.Api.Exceptions;
 using HelpDesk.Api.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HelpDesk.Api.Controllers;
 
 [ApiController]
 [Route("api/tickets")]
+[Authorize]
 [Produces("application/json")]
 public class TicketsController(ITicketService ticketService, IUserContextResolver userContextResolver) : ControllerBase
 {
@@ -92,6 +94,7 @@ public class TicketsController(ITicketService ticketService, IUserContextResolve
     }
 
     /// <summary>Exclui um chamado (somente administradores).</summary>
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]

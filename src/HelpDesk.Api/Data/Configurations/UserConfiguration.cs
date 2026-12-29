@@ -28,6 +28,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(20)
             .IsRequired();
 
+        builder.Property(u => u.IsActive)
+            .HasDefaultValue(true);
+
         builder.HasIndex(u => u.Email)
             .IsUnique();
 
